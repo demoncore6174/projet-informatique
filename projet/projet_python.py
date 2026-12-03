@@ -6,13 +6,15 @@ from chainable_led import ChainableLED
 from grove_rgb_lcd import setRGB
 from sh1107g import SH1107G
 import RPi.GPIO as GPIO
+from simondb import UtilisateurDb
 
 
 
 class Simon:
     def __init__(self):
         self.ecran = Ecran()                       
-        self.son = Buzzer()                         
+        self.son = Buzzer() 
+        self.db = UtilisateurDb()                     #initialisation de la base de données pour stocker les scores des joueurs
         self.pseudo_jeu = ""                        
         self.score = [0,1]                          #initialisation du score et du level   [score, level]
         self.sequence = [[],4]                      #initialisation de la séquence         [séquence, longueur de la séquence]
@@ -78,6 +80,7 @@ class Simon:
             self.partie = False                             #le jeu est terminé, le joueur peut relancer une partie en appuyant sur le bouton 1
             self.ecran.couleur(0, 128, 255)
             self.ecran.ecriture_texte("boutton 1 pour \\relancer une partie")
+            self.sauvegarde_base_de_donnees()                          #sauvegarde du score du joueur dans la base de données
             
     def gagne_level(self):      #fonction qui gère le passage au level suivant
         self.score[0] += 200 * self.score[1]
@@ -85,7 +88,16 @@ class Simon:
         self.sequence[1] = 4 + (self.score[1] //3)      #augmentation de la longueur de la séquence tous les 3 levels
         time.sleep(1)
         self.jeu()                                      #lancement du level suivant
-    
+
+    def sauvegarde_base_de_donnees(self):           #fonction qui gère la sauvegarde du score du joueur dans la base de données
+        donnees_existantes = self.db.recuperer_par_pseudo(self.pseudo_jeu)
+        if donnees_existantes is not None:    #Si le pseudo est déjà présent dans la base de données, on compare les scores
+            if self.score[0] > donnees_existantes[1]: 
+                self.db.changer_valeurs(donnees_existantes[0], self.pseudo_jeu, self.score[0], self.score[1])
+        else:                                 #sinon on insère les nouvelles valeurs dans la base de données
+            self.db.insert_valeurs(self.pseudo_jeu, self.score[0], self.score[1])
+        self.db.close()
+
     def réinitialisation_jeu(self):   #fonction qui réinitialise le jeu pour permettre au joueur de relancer une partie
         self.score = [0,1]
         self.sequence = [[],4]
