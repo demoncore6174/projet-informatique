@@ -41,5 +41,9 @@ class UtilisateurDb:
 
     def close(self):
         self.connection.close()
-
+    
+    def recuperer_par_pseudo(self, pseudo: str):
+        requete = """SELECT userId, score, level FROM utilisateurs WHERE pseudo = ?"""
+        ligne = self.cursor.execute(requete, (pseudo,)).fetchone()
+        return ligne
 
