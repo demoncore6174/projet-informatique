@@ -36,7 +36,7 @@ Examples:
 '''
 from base import *
 # from upm.pyupm_lcd import *
-from grove.grove.grove.i2c import Bus
+from grove.grove.i2c import Bus
 import sys
 
 # sphinx autoapi required
