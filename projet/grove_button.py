@@ -33,8 +33,8 @@ Examples:
             time.sleep(1)
 '''
 import time
-from grove.button import Button
-from grove.factory import Factory
+from grove.grove.button.button import Button
+from grove.grove.factory.factory import Factory
 
 __all__ = ['GroveButton']
 
