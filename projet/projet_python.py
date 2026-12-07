@@ -158,10 +158,15 @@ class Led:
     def allumer(self, rgb, position, temps = None):             #fonction qui gère l'allumage des leds, on peut spécifier la couleur, la position et le temps d'allumage si besoin
         self.leds.setColorRGB(rgb[0], rgb[1], rgb[2], position)
         if temps is not None:
-            time.sleep(temps)
+            jeu.son(50,temps/2)
+            time.sleep(temps/2)
             self.leds.setColorRGB(0, 0, 0, position)
+        else:
+            jeu.son(50)
     def eteindre(self, position):
         self.leds.setColorRGB(0, 0, 0, position)
+        jeu.son.eteindre()
+        
 
 
 
@@ -171,10 +176,13 @@ class Buzzer:
         GPIO.setmode(GPIO.BCM)
         GPIO.setup(5, GPIO.OUT)
         self.buzz = GPIO.PWM(5,80)
-    def son(self,frequence,durée):
+    def son(self,frequence,durée = None ):
         self.buzz.ChangeFrequency(frequence)
         self.buzz.start(50) 
-        time.sleep(durée)
+        if durée is not None:
+            time.sleep(durée)
+            self.buzz.stop()
+    def eteindre(self):
         self.buzz.stop()
         
 
