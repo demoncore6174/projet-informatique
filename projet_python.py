@@ -18,8 +18,8 @@ class Simon:
         self.pseudo_jeu = ""                        
         self.score = [0,1]                          #initialisation du score et du level   [score, level]
         self.sequence = [[],4]                      #initialisation de la séquence         [séquence, longueur de la séquence]
-        self.boutton = [Boutton(16,0), Boutton(18,1), Boutton(24,2), Boutton(26,3)]         
-        self.lumieres = Led(4)
+        self.boutton = [Boutton(16, 0, self), Boutton(18, 1, self), Boutton(24, 2, self), Boutton(26, 3, self)]
+        self.lumieres = Led(4, self.son)
         self.partie = True                          #initialisation de la variable partie pour savoir si le jeu est en cours ou non
         self.pseudo()                               #début du jeu avec la demande du pseudo du joueur
 
@@ -50,7 +50,7 @@ class Simon:
                 self.lumieres.allumer((40, 40, 40), 3, 1)
             time.sleep(1)
         self.ecran.couleur(255, 255, 0)         # écran jaune pour indiquer que c'est au tour du joueur de jouer
-        self.ecran.ecriture_texte("à toi de jouer")
+        self.ecran.ecriture_texte("a toi de jouer")
     
     def signal(self,emplacement):
         if emplacement == 0:
@@ -63,19 +63,19 @@ class Simon:
             self.lumieres.allumer((40, 40, 40), 3)
         if self.sequence[0][0] == emplacement:              #dans le cas le bon bouton a été pressé
             self.ecran.couleur(0, 255, 0)                   # écran vert pour indiquer que le joueur a bien appuyé sur le bon bouton
-            self.ecran.ecriture_texte("bien joué")
+            self.ecran.ecriture_texte("bien joue")
             self.sequence[0].pop(0)
             if len(self.sequence[0]) == 0:                  #dans le cas où le joueur a réussi à reproduire toute la séquence
                 self.ecran.couleur(0, 255, 0)
-                self.ecran.ecriture_texte("gagné")
+                self.ecran.ecriture_texte("gagne")
                 time.sleep(1)
                 self.lumieres.eteindre(emplacement)
                 self.gagne_level()                          #passage au level suivant
         else:          #dans le cas où le joueur a appuyé sur le mauvais bouton
             self.ecran.couleur(255, 0, 0)                   # écran rouge pour indiquer que le joueur a perdu
-            self.ecran.ecriture_texte("Perdu !\\Score : ", self.score, True)
+            self.ecran.ecriture_texte("Perdu !\\Score : ", self.score[0], True)
             time.sleep(2)
-            self.ecran.ecriture_texte("Level atteint : ", self.score[1], True)
+            self.ecran.ecriture_texte("Level \\atteint : ", self.score[1], True)
             time.sleep(2)
             self.partie = False                             #le jeu est terminé, le joueur peut relancer une partie en appuyant sur le bouton 1
             self.ecran.couleur(0, 128, 255)
@@ -96,7 +96,6 @@ class Simon:
                 self.db.changer_valeurs(donnees_existantes[0], self.pseudo_jeu, self.score[0], self.score[1])
         else:                                 #sinon on insère les nouvelles valeurs dans la base de données
             self.db.insert_valeurs(self.pseudo_jeu, self.score[0], self.score[1])
-        self.db.close()
 
     def réinitialisation_jeu(self):   #fonction qui réinitialise le jeu pour permettre au joueur de relancer une partie
         self.score = [0,1]
@@ -109,21 +108,22 @@ class Simon:
 
 
 class Boutton:
-    def __init__(self, pin, position):
+    def __init__(self, pin, position, jeu):
         self.pin = pin
+        self.jeu = jeu
         self.button = GroveButton(pin)
         self.position = position
         self.button.on_press = self.on_press
         self.button.on_release = self.on_release
     def on_press(self,t):               # fonction qui gère l'appui sur le bouton
-        if (t is None or t >= 0.03) and jeu.partie:             #dans le cas où le jeu est en cours
-           jeu.signal(self.position)
-        elif not(jeu.partie) and self.position == 0:            #dans le cas où le jeu est terminé et que le joueur appuie sur le bouton 1 pour relancer une partie
-           jeu.réinitialisation_jeu()        
+        if (t is None or t >= 0.03) and self.jeu.partie:             #dans le cas où le jeu est en cours
+           self.jeu.signal(self.position)
+        elif not(self.jeu.partie) and self.position == 0:            #dans le cas où le jeu est terminé et que le joueur appuie sur le bouton 1 pour relancer une partie
+           self.jeu.réinitialisation_jeu()        
     def on_release(self,t):             #fonction qui gère le relachement du bouton
-        jeu.lumieres.eteindre(self.position)  #après que le joueur a relâché le bouton, on éteint la lumière correspondante
-        if jeu.partie:              #dans le cas où le jeu est en cours, on remet la couleur de l'écran en jaune
-            jeu.ecran.couleur(255,255,0)        
+        self.jeu.lumieres.eteindre(self.position)  #après que le joueur a relâché le bouton, on éteint la lumière correspondante
+        if self.jeu.partie:              #dans le cas où le jeu est en cours, on remet la couleur de l'écran en jaune
+            self.jeu.ecran.couleur(255,255,0)        
                    
 
 class Ecran:
@@ -147,25 +147,26 @@ class Ecran:
             self.ecriture.write(texte)
         if variable is not None:        #dans le cas où on veut afficher une variable sur l'écran Oled, on l'affiche sur la même ligne que le texte précédent si ligne_texte est True, 
             if ligne_texte:             #sinon on l'affiche sur la ligne suivante
-                self.ecriture.write(variable)
+                self.ecriture.write(str(variable))
             else:
                 self.ecriture.setCursor(i + 1, 0)
-                self.ecriture.write(variable)
+                self.ecriture.write(str(variable))
 
 class Led:
-    def __init__(self, nbr):
-        self.leds = ChainableLED(6, 5, nbr)
+    def __init__(self, nbr, son):
+        self.leds = ChainableLED(5, 6, nbr)
+        self.son = son
     def allumer(self, rgb, position, temps = None):             #fonction qui gère l'allumage des leds, on peut spécifier la couleur, la position et le temps d'allumage si besoin
         self.leds.setColorRGB(rgb[0], rgb[1], rgb[2], position)
         if temps is not None:
-            jeu.son(50,temps/2)
+            self.son.son(50,temps/2)
             time.sleep(temps/2)
             self.leds.setColorRGB(0, 0, 0, position)
         else:
-            jeu.son(50)
+            self.son.son(50)
     def eteindre(self, position):
         self.leds.setColorRGB(0, 0, 0, position)
-        jeu.son.eteindre()
+        self.son.eteindre()
         
 
 
@@ -174,8 +175,8 @@ class Led:
 class Buzzer:
     def __init__(self):
         GPIO.setmode(GPIO.BCM)
-        GPIO.setup(5, GPIO.OUT)
-        self.buzz = GPIO.PWM(5,80)
+        GPIO.setup(22, GPIO.OUT)
+        self.buzz = GPIO.PWM(22, 80)
     def son(self,frequence,durée = None ):
         self.buzz.ChangeFrequency(frequence)
         self.buzz.start(50) 
