@@ -3,7 +3,7 @@ import datetime
 
 class UtilisateurDb:
     def __init__(self, database_name="simon.db"):
-        self.connection = sqlite3.connect(database_name)
+        self.connection = sqlite3.connect(database_name, check_same_thread=False)
         self.cursor = self.connection.cursor()
         self.cursor.execute(
             "CREATE TABLE IF NOT EXISTS utilisateurs ("
