@@ -67,19 +67,21 @@ class Simon:
             self.sequence[0].pop(0)
             if len(self.sequence[0]) == 0:                  #dans le cas où le joueur a réussi à reproduire toute la séquence
                 self.ecran.couleur(0, 255, 0)
+                self.son.victoire()
                 self.ecran.ecriture_texte("gagne")
                 time.sleep(1)
                 self.lumieres.eteindre(emplacement)
                 self.gagne_level()                          #passage au level suivant
         else:          #dans le cas où le joueur a appuyé sur le mauvais bouton
-            self.ecran.couleur(255, 0, 0)                   # écran rouge pour indiquer que le joueur a perdu
+            self.ecran.couleur(255, 0, 0)                   # écran rouge pour indiquer que le joueur a 
+            self.son.defaite()
             self.ecran.ecriture_texte("Perdu !\\Score : ", self.score[0], True)
-            time.sleep(2)
+            time.sleep(4)
             self.ecran.ecriture_texte("Level \\atteint : ", self.score[1], True)
             time.sleep(2)
             self.partie = False                             #le jeu est terminé, le joueur peut relancer une partie en appuyant sur le bouton 1
             self.ecran.couleur(0, 128, 255)
-            self.ecran.ecriture_texte("boutton 1 pour \\relancer une partie")
+            self.ecran.ecriture_texte("boutton 1 pour \\relancer \\une partie")
             self.sauvegarde_base_de_donnees()                          #sauvegarde du score du joueur dans la base de données
             
     def gagne_level(self):      #fonction qui gère le passage au level suivant
@@ -159,11 +161,11 @@ class Led:
     def allumer(self, rgb, position, temps = None):             #fonction qui gère l'allumage des leds, on peut spécifier la couleur, la position et le temps d'allumage si besoin
         self.leds.setColorRGB(rgb[0], rgb[1], rgb[2], position)
         if temps is not None:
-            self.son.son(50,temps/2)
+            self.son.son([523,587,659,784][position],temps/2)
             time.sleep(temps/2)
             self.leds.setColorRGB(0, 0, 0, position)
         else:
-            self.son.son(50)
+            self.son.son([523,587,659,784][position])
     def eteindre(self, position):
         self.leds.setColorRGB(0, 0, 0, position)
         self.son.eteindre()
@@ -179,12 +181,22 @@ class Buzzer:
         self.buzz = GPIO.PWM(22, 80)
     def son(self,frequence,durée = None ):
         self.buzz.ChangeFrequency(frequence)
-        self.buzz.start(50) 
+        self.buzz.start(10) 
         if durée is not None:
             time.sleep(durée)
             self.buzz.stop()
     def eteindre(self):
         self.buzz.stop()
+    def victoire(self):
+        note = [(523,0.12),(659,0.12),(784,0.12),(1047,0.25),(784,0.12),(1047,0.5)]
+        for freq, duree in note:
+            self.son(freq,duree)
+            time.sleep(0.04)
+    def defaite(self):
+        note = [ (440,0.20), (392,0.20),(349,0.20),(262,0.50)]
+        for freq, duree in note:
+            self.son(freq,duree)
+            time.sleep(0.04)
         
 
 jeu = Simon()
