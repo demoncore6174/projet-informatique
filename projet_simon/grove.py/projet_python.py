@@ -17,7 +17,7 @@ class Simon:
         self.db = UtilisateurDb()                     #initialisation de la base de données pour stocker les scores des joueurs
         self.pseudo_jeu = ""                        
         self.score = [0,1]                          #initialisation du score et du level   [score, level]
-        self.sequence = [[],4]                      #initialisation de la séquence         [séquence, longueur de la séquence]
+        self.sequence = [[],4,None]                      #initialisation de la séquence         [séquence, longueur de la séquence,temps mis à faire la séquence]
         self.boutton = [Boutton(16, 0, self), Boutton(18, 1, self), Boutton(24, 2, self), Boutton(26, 3, self)]
         self.lumieres = Led(4, self.son)
         self.partie = True                          #initialisation de la variable partie pour savoir si le jeu est en cours ou non
@@ -51,6 +51,7 @@ class Simon:
             time.sleep(1)
         self.ecran.couleur(255, 255, 0)         # écran jaune pour indiquer que c'est au tour du joueur de jouer
         self.ecran.ecriture_texte("a toi de jouer")
+        self.sequence[2] = time.perf_counter()          #on enregistre le temps de début du tour du joueur pour calculer le temps mis à reproduire la séquence
     
     def signal(self,emplacement):
         if emplacement == 0:
@@ -66,6 +67,7 @@ class Simon:
             self.ecran.ecriture_texte("bien joue")
             self.sequence[0].pop(0)
             if len(self.sequence[0]) == 0:                  #dans le cas où le joueur a réussi à reproduire toute la séquence
+                self.sequence[2] = round(time.perf_counter() - self.sequence[2], 3 )     #on calcule le temps mis à reproduire la séquence
                 self.ecran.couleur(0, 255, 0)
                 self.son.victoire()
                 self.ecran.ecriture_texte("gagne")
@@ -85,7 +87,7 @@ class Simon:
             self.sauvegarde_base_de_donnees()                          #sauvegarde du score du joueur dans la base de données
             
     def gagne_level(self):      #fonction qui gère le passage au level suivant
-        self.score[0] += 200 * self.score[1]
+        self.score[0] += int(200 * self.score[1] + min(400,max(0, 250 * ((self.sequence[1] * 1.2) / max(self.sequence[2], 0.1)))))     #calcul du score en fonction de la longueur de la séquence et du temps mis à reproduire la séquence
         self.score[1] += 1
         self.sequence[1] = 4 + (self.score[1] //3)      #augmentation de la longueur de la séquence tous les 3 levels
         time.sleep(1)
@@ -101,7 +103,7 @@ class Simon:
 
     def réinitialisation_jeu(self):   #fonction qui réinitialise le jeu pour permettre au joueur de relancer une partie
         self.score = [0,1]
-        self.sequence = [[],4]
+        self.sequence = [[],4,None]
         self.partie = True
         self.jeu()
             
